@@ -1,0 +1,17 @@
+#!/bin/sh
+# Allow passwordless `yabai --load-sa`, load the scripting addition and start the service.
+# Run again after every upgrade.
+set -eu
+bin="$(brew --prefix)/bin/yabai"
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+printf '%s ALL=(root) NOPASSWD: sha256:%s %s --load-sa\n' "$(id -un)" "$(shasum -a 256 "$bin" | cut -d' ' -f1)" "$bin" > "$tmp"
+sudo visudo -cf "$tmp"
+sudo install -m 440 -o root -g wheel "$tmp" /private/etc/sudoers.d/yabai
+"$bin" --stop-service 2>/dev/null || true
+"$bin" --uninstall-service 2>/dev/null || true
+sudo "$bin" --load-sa
+"$bin" --install-service
+"$bin" --start-service
+echo "If yabai is not running: System Settings > Privacy & Security > System & App Protection Override,"
+echo "allow yabai, then run: yabai --restart-service"

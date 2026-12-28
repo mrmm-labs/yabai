@@ -1,10 +1,9 @@
-name: release
+name: build
 on:
   push:
     branches: [mrmm/macos27]
-    tags: ['v*-mrmm.*']
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: macos-26
@@ -16,18 +15,4 @@ jobs:
         run: |
           ./bin/yabai --version
           lipo -archs bin/yabai | grep -q arm64
-          grep -aq '2.1.33' bin/yabai
-      - name: package
-        if: github.ref_type == 'tag'
-        run: |
-          codesign -fs - bin/yabai
-          tar -czf "yabai-$GITHUB_REF_NAME.tar.gz" -C bin yabai
-          shasum -a 256 "yabai-$GITHUB_REF_NAME.tar.gz" > "yabai-$GITHUB_REF_NAME.tar.gz.sha256"
-      - name: release
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" yabai-*.tar.gz*
-          --title "$GITHUB_REF_NAME"
-          --notes "Upstream yabai plus the macOS 27 window-move patch by @anyrobert (asmvik/yabai#2853). Ad-hoc signed. Needs the scripting addition (partial SIP disable)."
+          grep -aq '2.1.34' bin/yabai
